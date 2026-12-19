@@ -1,0 +1,6 @@
+{
+  "name": "Snake Arena",
+  "description": "Next-generation classic Nokia Snake arcade game with multiple modes, custom skins, achievements, player profiles, and real-time Firebase leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

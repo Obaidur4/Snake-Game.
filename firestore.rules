@@ -1,0 +1,332 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Helpers
+    // ---------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidUsername(val) {
+      return val is string
+        && val.size() >= 3
+        && val.size() <= 20
+        && val.matches('^[a-zA-Z0-9_ \\-]+$');
+    }
+
+    function isValidAvatarId(val) {
+      return val is string
+        && val in ['viper', 'cobalt', 'orchid', 'gold', 'retro', 'google'];
+    }
+
+    function isValidPhotoUrl(val) {
+      return val is string
+        && val.size() <= 500
+        && (val.size() == 0 || val.matches('^https://.*'));
+    }
+
+    function isValidCountry(val) {
+      return val is string
+        && val.size() <= 32
+        && val.matches("^[a-zA-Z .'-]*$");
+    }
+
+    function isValidMode(val) {
+      return val is string
+        && val in ['classic', 'endless', 'time_challenge', 'hard'];
+    }
+
+    function isValidDayKey(val) {
+      return val is string
+        && val.size() == 10
+        && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidWeekKey(val) {
+      return val is string
+        && val.size() == 8
+        && val.matches('^[0-9]{4}-W[0-9]{2}$');
+    }
+
+    function isValidChecksum(val) {
+      return val is string
+        && val.size() >= 8
+        && val.size() <= 16
+        && val.matches('^[a-f0-9]+$');
+    }
+
+    function isValidBestScoresMap(m) {
+      return m is map
+        && m.keys().hasAll(['classic', 'endless', 'time_challenge', 'hard'])
+        && m.keys().hasOnly(['classic', 'endless', 'time_challenge', 'hard'])
+        && m.classic is int && m.classic >= 0 && m.classic <= 1000
+        && m.endless is int && m.endless >= 0 && m.endless <= 1000
+        && m.time_challenge is int && m.time_challenge >= 0 && m.time_challenge <= 1000
+        && m.hard is int && m.hard >= 0 && m.hard <= 1000;
+    }
+
+    function isValidAchievementsList(list) {
+      return list is list
+        && list.size() <= 20
+        && (list.size() == 0 || list[0] is string);
+    }
+
+    function isPlausibleRun(mode, score, food, bonus, durationMs) {
+      return isValidMode(mode)
+        && score is int && score >= 1 && score <= 1000
+        && food is int && food >= 1 && food <= 600
+        && bonus is int && bonus >= 0 && bonus <= 200
+        && score >= food
+        && score <= food + bonus * 2
+        && durationMs is int
+        && durationMs >= food * 60
+        && durationMs <= 3600000
+        && (mode != 'time_challenge' || durationMs <= 63000);
+    }
+
+    // ---------------------------------------------------------
+    // Entity Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidPlayerProfile(data) {
+      return data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid
+        && isValidUsername(data.username)
+        && isValidAvatarId(data.avatarId)
+        && isValidPhotoUrl(data.photoUrl)
+        && isValidCountry(data.country)
+        && data.totalGames is int && data.totalGames >= 0 && data.totalGames <= 1000000
+        && data.totalFood is int && data.totalFood >= 0 && data.totalFood <= 10000000
+        && data.totalScore is int && data.totalScore >= 0 && data.totalScore <= 10000000
+        && data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 1000
+        && isValidBestScoresMap(data.bestScores)
+        && isValidAchievementsList(data.achievements)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateAccount(data) {
+      return data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid
+        && data.email is string && data.email.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardBest(data) {
+      return data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid
+        && isValidUsername(data.username)
+        && isValidAvatarId(data.avatarId)
+        && isValidPhotoUrl(data.photoUrl)
+        && isValidCountry(data.country)
+        && isPlausibleRun(data.mode, data.score, data.foodCollected, data.bonusFoodCollected, data.durationMs)
+        && isValidDayKey(data.dayKey)
+        && isValidWeekKey(data.weekKey)
+        && isValidChecksum(data.checksum)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGameScore(data) {
+      return data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid
+        && isValidUsername(data.username)
+        && isValidAvatarId(data.avatarId)
+        && isValidPhotoUrl(data.photoUrl)
+        && isValidCountry(data.country)
+        && isPlausibleRun(data.mode, data.score, data.foodCollected, data.bonusFoodCollected, data.durationMs)
+        && data.movesCount is int && data.movesCount >= 0 && data.movesCount <= 100000
+        && isValidDayKey(data.dayKey)
+        && isValidWeekKey(data.weekKey)
+        && isValidChecksum(data.checksum)
+        && data.createdAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // 1. Public Player Profiles (/players/{userId}) — NO PII
+    // ---------------------------------------------------------
+    match /players/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && incoming().keys().hasAll([
+          'userId', 'username', 'avatarId', 'photoUrl', 'country',
+          'totalGames', 'totalFood', 'totalScore', 'bestScore',
+          'bestScores', 'achievements', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'userId', 'username', 'avatarId', 'photoUrl', 'country',
+          'totalGames', 'totalFood', 'totalScore', 'bestScore',
+          'bestScores', 'achievements', 'createdAt', 'updatedAt'
+        ])
+        && isValidPlayerProfile(incoming())
+        && incoming().totalGames == 0
+        && incoming().totalFood == 0
+        && incoming().totalScore == 0
+        && incoming().bestScore == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPlayerProfile(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update display identity
+          incoming().diff(existing()).affectedKeys().hasOnly(['username', 'avatarId', 'country', 'updatedAt'])
+          // Action 2: Record completed game run stats
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalGames', 'totalFood', 'totalScore', 'bestScore',
+              'bestScores', 'achievements', 'updatedAt'
+            ])
+            && incoming().totalGames == existing().totalGames + 1
+            && incoming().totalFood >= existing().totalFood
+            && incoming().totalScore >= existing().totalScore
+            && incoming().bestScore >= existing().bestScore
+          )
+          // Action 3: Grant newly unlocked achievement (e.g., Top 10 Champion)
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['achievements', 'updatedAt'])
+            && incoming().achievements.size() >= existing().achievements.size()
+          )
+        );
+
+      allow delete: if false;
+
+      // ---------------------------------------------------------
+      // 2. Isolated Private PII Sub-document (/players/{userId}/private/{docId})
+      // ---------------------------------------------------------
+      match /private/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(docId)
+          && exists(/databases/$(database)/documents/players/$(userId));
+        allow list: if false;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'account'
+          && incoming().keys().hasAll(['userId', 'email', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['userId', 'email', 'createdAt', 'updatedAt'])
+          && isValidPrivateAccount(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/players/$(userId));
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'account'
+          && isValidPrivateAccount(incoming())
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+
+        allow delete: if false;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 3. All-Time Best Leaderboard (/leaderboard_best/{entryId}) — NO PII
+    // ---------------------------------------------------------
+    match /leaderboard_best/{entryId} {
+      allow get: if isValidId(entryId);
+      // Public non-PII arcade leaderboard reads bounded by client limit(100)
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && incoming().keys().hasAll([
+          'userId', 'username', 'avatarId', 'photoUrl', 'country',
+          'mode', 'score', 'foodCollected', 'bonusFoodCollected',
+          'durationMs', 'dayKey', 'weekKey', 'checksum', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'userId', 'username', 'avatarId', 'photoUrl', 'country',
+          'mode', 'score', 'foodCollected', 'bonusFoodCollected',
+          'durationMs', 'dayKey', 'weekKey', 'checksum', 'createdAt', 'updatedAt'
+        ])
+        && isValidLeaderboardBest(incoming())
+        && entryId == (incoming().mode + '_' + request.auth.uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidLeaderboardBest(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().mode == existing().mode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Sync display identity fields
+          incoming().diff(existing()).affectedKeys().hasOnly(['username', 'avatarId', 'country', 'updatedAt'])
+          // Action 2: Submit a strictly higher personal best score
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'username', 'avatarId', 'photoUrl', 'country',
+              'score', 'foodCollected', 'bonusFoodCollected',
+              'durationMs', 'dayKey', 'weekKey', 'checksum', 'updatedAt'
+            ])
+            && incoming().score > existing().score
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // 4. Immutable Game Run Scores (/scores/{scoreId}) — Daily & Weekly, NO PII
+    // ---------------------------------------------------------
+    match /scores/{scoreId} {
+      allow get: if isValidId(scoreId);
+      // Public non-PII daily/weekly leaderboard reads bounded by client limit(100)
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+
+      allow create: if isVerifiedUser()
+        && isValidId(scoreId)
+        && incoming().keys().hasAll([
+          'userId', 'username', 'avatarId', 'photoUrl', 'country',
+          'mode', 'score', 'foodCollected', 'bonusFoodCollected',
+          'durationMs', 'movesCount', 'dayKey', 'weekKey', 'checksum', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'userId', 'username', 'avatarId', 'photoUrl', 'country',
+          'mode', 'score', 'foodCollected', 'bonusFoodCollected',
+          'durationMs', 'movesCount', 'dayKey', 'weekKey', 'checksum', 'createdAt'
+        ])
+        && isValidGameScore(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

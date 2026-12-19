@@ -1,0 +1,306 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "Player Profile",
+      "description": "Public competitive player profile and lifetime Snake Arena statistics (no PII).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Public display name chosen by the player.",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_ \\-]+$"
+        },
+        "avatarId": {
+          "type": "string",
+          "enum": ["viper", "cobalt", "orchid", "gold", "retro", "google"],
+          "description": "Selected avatar identifier."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile photo URL.",
+          "maxLength": 500
+        },
+        "country": {
+          "type": "string",
+          "description": "Optional player country name.",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z .'-]*$"
+        },
+        "totalGames": {
+          "type": "integer",
+          "description": "Lifetime completed runs."
+        },
+        "totalFood": {
+          "type": "integer",
+          "description": "Lifetime food pickups."
+        },
+        "totalScore": {
+          "type": "integer",
+          "description": "Cumulative score across completed runs."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest score across all game modes."
+        },
+        "bestScores": {
+          "type": "object",
+          "description": "Map of personal best scores keyed by game mode."
+        },
+        "achievements": {
+          "type": "array",
+          "description": "Unlocked achievement identifiers (bounded <= 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "avatarId",
+        "photoUrl",
+        "country",
+        "totalGames",
+        "totalFood",
+        "totalScore",
+        "bestScore",
+        "bestScores",
+        "achievements",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlayerPrivateAccount": {
+      "title": "Player Private Account",
+      "description": "Isolated PII document strictly readable and writable only by the owning player.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "email", "createdAt", "updatedAt"]
+    },
+    "LeaderboardBestEntry": {
+      "title": "Leaderboard Best Entry",
+      "description": "One personal-best entry per player per game mode for All-Time global rankings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_ \\-]+$"
+        },
+        "avatarId": {
+          "type": "string",
+          "enum": ["viper", "cobalt", "orchid", "gold", "retro", "google"]
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z .'-]*$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["classic", "endless", "time_challenge", "hard"]
+        },
+        "score": {
+          "type": "integer"
+        },
+        "foodCollected": {
+          "type": "integer"
+        },
+        "bonusFoodCollected": {
+          "type": "integer"
+        },
+        "durationMs": {
+          "type": "integer"
+        },
+        "dayKey": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "weekKey": {
+          "type": "string",
+          "maxLength": 8,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$"
+        },
+        "checksum": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "avatarId",
+        "photoUrl",
+        "country",
+        "mode",
+        "score",
+        "foodCollected",
+        "bonusFoodCollected",
+        "durationMs",
+        "dayKey",
+        "weekKey",
+        "checksum",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameScoreEntry": {
+      "title": "Game Score Entry",
+      "description": "Immutable completed game run used for Daily and Weekly leaderboards.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_ \\-]+$"
+        },
+        "avatarId": {
+          "type": "string",
+          "enum": ["viper", "cobalt", "orchid", "gold", "retro", "google"]
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z .'-]*$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["classic", "endless", "time_challenge", "hard"]
+        },
+        "score": {
+          "type": "integer"
+        },
+        "foodCollected": {
+          "type": "integer"
+        },
+        "bonusFoodCollected": {
+          "type": "integer"
+        },
+        "durationMs": {
+          "type": "integer"
+        },
+        "movesCount": {
+          "type": "integer"
+        },
+        "dayKey": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "weekKey": {
+          "type": "string",
+          "maxLength": 8,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$"
+        },
+        "checksum": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "avatarId",
+        "photoUrl",
+        "country",
+        "mode",
+        "score",
+        "foodCollected",
+        "bonusFoodCollected",
+        "durationMs",
+        "movesCount",
+        "dayKey",
+        "weekKey",
+        "checksum",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Public player profile documents (strictly no PII)."
+    },
+    "/players/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/PlayerPrivateAccount" },
+      "description": "Owner-only isolated PII account record."
+    },
+    "/leaderboard_best/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardBestEntry" },
+      "description": "Best score per player per game mode (entryId = mode_userId)."
+    },
+    "/scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/GameScoreEntry" },
+      "description": "Immutable verified run records for daily and weekly leaderboards."
+    }
+  }
+}
